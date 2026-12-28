@@ -2,6 +2,40 @@ import axios from 'axios'
 
 const client = axios.create({ baseURL: '/api', timeout: 120000 })
 const path = (id, suffix = '') => `/datasets/${encodeURIComponent(id)}${suffix}`
+let readinessRequest = null
+const pause = milliseconds => new Promise(resolve => window.setTimeout(resolve, milliseconds))
+
+async function pollHealth() {
+  const deadline = Date.now() + 120000
+  let delay = 1500
+  let lastError
+
+  while (Date.now() < deadline) {
+    const remaining = deadline - Date.now()
+    try {
+      const response = await client.get('/health', { timeout: Math.min(70000, remaining) })
+      if (response.data?.status === 'ok') return response.data
+      lastError = new Error('The analytics service is not ready yet.')
+    } catch (error) {
+      lastError = error
+    }
+
+    const wait = Math.min(delay, deadline - Date.now())
+    if (wait <= 0) break
+    await pause(wait)
+    delay = Math.min(Math.round(delay * 1.6), 8000)
+  }
+
+  throw lastError || new Error('The analytics service did not become ready in time.')
+}
+
+export function ensureServerReady() {
+  if (!readinessRequest) {
+    readinessRequest = pollHealth().finally(() => { readinessRequest = null })
+  }
+  return readinessRequest
+}
+
 export const uploadDataset = async file => { const body = new FormData(); body.append('dataset', file); return (await client.post('/datasets', body)).data }
 export const getDataset = async id => (await client.get(path(id))).data
 export const previewCleaning = async (id, body) => (await client.post(path(id, '/clean/preview'), body)).data

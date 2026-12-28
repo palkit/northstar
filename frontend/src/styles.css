@@ -226,7 +226,11 @@ summary { cursor: pointer; font-weight: 700; }
 .upload-box strong { font: 700 19px Manrope, sans-serif; }
 .upload-symbol { color: var(--blue2) !important; font-size: 34px; }
 .upload-box b { padding: 11px 22px; border-radius: 8px; background: var(--blue); color: #fff; }
+.upload-retry { margin-top: 14px; }
 .upload-foot { margin-top: 24px; color: var(--muted); font-size: 12px; text-align: center; }
+.server-status-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 16px; padding: 11px 14px; border: 1px solid color-mix(in srgb, var(--blue) 35%, var(--line)); border-radius: 10px; background: color-mix(in srgb, var(--blue) 10%, var(--panel)); color: var(--muted); font-size: 13px; line-height: 1.5; }
+.server-status-banner > span { min-width: 0; overflow-wrap: anywhere; }
+.server-status-banner button { flex: 0 0 auto; padding: 8px 10px; }
 .restore-layout { width: 100%; height: 100vh; height: 100dvh; min-height: 0; display: grid; grid-template-columns: 260px minmax(0, 1fr); overflow: hidden; }
 .restore-sidebar { min-height: 100vh; padding: 22px 16px; border-right: 1px solid var(--line); background: var(--side); }
 .restore-nav-placeholder { display: grid; gap: 18px; margin-top: 52px; }

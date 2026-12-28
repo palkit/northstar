@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useClientStore } from './clientStore'
 import * as api from './services/client'
 
@@ -27,10 +27,12 @@ const getInsightsOnce = datasetId => {
   return request
 }
 
-function Upload({ onUpload, busy, error }) {
+function Upload({ onUpload, busy, error, serverStatus, pendingFile, onRetry }) {
   const [drag, setDrag] = useState(false)
-  const handle = file => file && onUpload(file)
-  return <main className="upload-page"><div className="upload-intro"><span className="eyebrow">NORTHSTAR · DATA WORKSPACE</span><h1>Make better decisions<br/><em>with your data.</em></h1><p>Upload a CSV or Excel file to inspect quality, explore patterns and ask questions grounded in your numbers.</p></div><label className={`upload-box ${drag?'drag':''}`} onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);handle(e.dataTransfer.files?.[0])}}><input type="file" accept=".csv,.xlsx,.xls" onChange={e=>{handle(e.target.files?.[0]);e.currentTarget.value=''}}/><span className="upload-symbol">↑</span><strong>{busy?'Processing your dataset…':'Drop your dataset here'}</strong><span>{busy?'Validating file and calculating its profile':'or select a file from your computer'}</span><small>CSV · XLSX · XLS · up to 25 MB</small><b>{busy?'Please wait':'Choose file'}</b></label>{error&&<p className="error-banner">{error}</p>}<div className="upload-foot">Private temporary sessions · Pandas-powered analysis · Verified AI explanations</div></main>
+  const handle = file => file && !busy && onUpload(file)
+  const statusTitle = busy ? 'Processing your dataset…' : pendingFile ? 'Waiting for the server…' : serverStatus === 'warming' ? 'Waking the analytics server…' : 'Drop your dataset here'
+  const statusText = busy ? 'Validating file and calculating its profile' : pendingFile ? `${pendingFile.name} will upload automatically when the server is ready` : serverStatus === 'warming' ? 'Choose a file now and it will upload as soon as the server is ready' : serverStatus === 'failed' ? 'Choose a file to queue it, then retry the server connection' : 'or select a file from your computer'
+  return <main className="upload-page"><div className="upload-intro"><span className="eyebrow">NORTHSTAR · DATA WORKSPACE</span><h1>Make better decisions<br/><em>with your data.</em></h1><p>Upload a CSV or Excel file to inspect quality, explore patterns and ask questions grounded in your numbers.</p></div><label className={`upload-box ${drag?'drag':''}`} onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);handle(e.dataTransfer.files?.[0])}}><input type="file" accept=".csv,.xlsx,.xls" disabled={busy} onChange={e=>{handle(e.target.files?.[0]);e.currentTarget.value=''}}/><span className="upload-symbol">↑</span><strong>{statusTitle}</strong><span>{statusText}</span><small>CSV · XLSX · XLS · up to 25 MB</small><b>{busy?'Please wait':pendingFile?'Queued':serverStatus==='warming'?'Starting…':'Choose file'}</b></label>{serverStatus==='failed'&&<button className="upload-retry" onClick={onRetry}>Retry server connection</button>}{error&&<p className="error-banner">{error}</p>}<div className="upload-foot">Private temporary sessions · Pandas-powered analysis · Verified AI explanations</div></main>
 }
 
 function Table({ rows, columns }) { if (!rows?.length) return <div className="empty">No rows to show.</div>; const keys=columns||Object.keys(rows[0]); return <div className="table-wrap"><table><thead><tr>{keys.map(key=><th key={key}>{key}</th>)}</tr></thead><tbody>{rows.map((row,index)=><tr key={index}>{keys.map(key=><td key={key}>{pretty(row[key])}</td>)}</tr>)}</tbody></table></div> }
@@ -235,22 +237,51 @@ function Intelligence({ dataset, store }) {
   </div>
 }
 
-function RestoreScreen() {
+function RestoreScreen({ serverStatus, onRetry }) {
   return <div className="restore-layout" aria-busy="true" aria-live="polite">
     <aside className="restore-sidebar"><div className="brand"><b>n</b><span>northstar<small>DATA WORKSPACE</small></span></div><div className="restore-nav-placeholder"><i/><i/><i/><i/><i/><i/></div></aside>
-    <main className="main"><header className="topbar"><span>Workspace</span><span className="restore-status"><i/>Restoring your dataset</span></header><div className="content"><div className="page-heading"><div><span className="eyebrow">DATA WORKSPACE</span><h1>Restoring your workspace</h1><p>Reconnecting to your temporary dataset session…</p></div></div><div className="restore-metrics"><i/><i/><i/><i/></div><section className="panel restore-preview"><i/><i/><i/><i/></section></div></main>
+    <main className="main"><header className="topbar"><span>Workspace</span><span className="restore-status"><i/>{serverStatus==='failed'?'Server connection needs a retry':'Waking server and restoring your dataset'}</span></header><div className="content"><div className="page-heading"><div><span className="eyebrow">DATA WORKSPACE</span><h1>{serverStatus==='failed'?'Server is still starting':'Restoring your workspace'}</h1><p>{serverStatus==='failed'?'The dataset session will restore after the server is ready.':'Connecting to your temporary dataset session…'}</p></div>{serverStatus==='failed'&&<button onClick={onRetry}>Retry connection</button>}</div><div className="restore-metrics"><i/><i/><i/><i/></div><section className="panel restore-preview"><i/><i/><i/><i/></section></div></main>
   </div>
 }
 
 function App() {
   const store=useClientStore(); const [section,setSection]=useState('overview'); const [chartType,setChartType]=useState('bar'); const [x,setX]=useState(''); const [y,setY]=useState(''); const [figure,setFigure]=useState(null)
-  useEffect(()=>{void store.restore()},[])
+  const [serverStatus,setServerStatus]=useState('warming'); const [warmupRun,setWarmupRun]=useState(0); const [pendingFile,setPendingFile]=useState(null); const [uploading,setUploading]=useState(false)
+  const pendingFileRef=useRef(null)
+  useEffect(()=>{
+    let active=true
+    setServerStatus('warming')
+    api.ensureServerReady().then(()=>{if(active)setServerStatus('ready')}).catch(()=>{if(active)setServerStatus('failed')})
+    return()=>{active=false}
+  },[warmupRun])
   const dataset=store.dataset
   const chart=chartSelection(dataset,chartType,x,y)
   const title=useMemo(()=>NAV.find(item=>item[0]===section)?.[1]||'Overview',[section])
-  const upload=async file=>{try{await store.upload(file);setSection('overview')}catch{}}
+  const retryServer=()=>setWarmupRun(current=>current+1)
+  const upload= file=>{
+    if(!file||store.busy||uploading)return
+    pendingFileRef.current=file
+    setPendingFile(file)
+    setServerStatus('warming')
+    setWarmupRun(current=>current+1)
+  }
+  const uploadWhenReady=async file=>{
+    setUploading(true)
+    try{await store.upload(file);setSection('overview')}catch{}finally{setUploading(false)}
+  }
+  useEffect(()=>{
+    if(serverStatus!=='ready')return
+    const file=pendingFileRef.current
+    if(!file)return
+    pendingFileRef.current=null
+    setPendingFile(null)
+    void uploadWhenReady(file)
+  },[serverStatus])
+  useEffect(()=>{
+    if(serverStatus==='ready'&&store.datasetId&&!store.dataset)void store.restore()
+  },[serverStatus,store.datasetId,store.dataset])
   useEffect(()=>{if(section!=='charts'||!dataset||!chart.x)return;let active=true;setFigure(null);(async()=>{try{const result=await api.createChart(dataset.dataset_id,{chart_type:chartType,x:chart.x,y:chart.y});if(active){setFigure(result.figure);useClientStore.setState({error:''})}}catch(error){if(active)useClientStore.setState({error:api.errorMessage(error)})}})();return()=>{active=false}},[section,chartType,chart.x,chart.y,dataset?.dataset_id])
-  if(!dataset)return store.restoring?<RestoreScreen/>:<Upload onUpload={upload} busy={store.busy} error={store.error}/>
+  if(!dataset)return store.restoring?<RestoreScreen serverStatus={serverStatus} onRetry={retryServer}/>:<Upload onUpload={upload} busy={store.busy||uploading} error={store.error} serverStatus={serverStatus} pendingFile={pendingFile} onRetry={retryServer}/>
   const columns=dataset.profile.columns
   const body=()=>{
     if(section==='preview')return <section className="panel"><h2>Dataset preview</h2><Table rows={dataset.preview}/></section>
@@ -263,7 +294,7 @@ function App() {
     if(section==='kpis')return <section className="metric-grid">{dataset.kpis.map(kpi=><Metric key={kpi.label} label={kpi.label} value={kpi.value} detail={kpi.detail}/>)}</section>
     return <><section className="metric-grid"><Metric label="Records" value={dataset.profile.rows}/><Metric label="Columns" value={dataset.profile.columns_count}/><Metric label="Missing cells" value={dataset.profile.missing_values}/><Metric label="Duplicate rows" value={dataset.profile.duplicate_rows}/></section><section className="panel"><div className="section-head"><div><h2>Dataset preview</h2><p>First rows of {dataset.filename}</p></div><button onClick={()=>setSection('preview')}>View all</button></div><Table rows={dataset.preview.slice(0,8)}/></section><section className="metric-grid">{dataset.kpis.slice(1,5).map(kpi=><Metric key={kpi.label} label={kpi.label} value={kpi.value}/>)}</section></>
   }
-  return <div className={`app-shell${section==='intelligence'?' intelligence-shell':''}`}><aside className="sidebar"><div className="brand"><b>n</b><span>northstar<small>DATA WORKSPACE</small></span></div><div className="workspace-chip">▦ &nbsp; Analytics workspace<br/><small>Personal workspace</small></div><nav>{NAV.map(([id,label,icon])=><button key={id} className={section===id?'active':''} onClick={()=>setSection(id)}><span>{icon}</span>{label}{id==='intelligence'&&<small>AI</small>}</button>)}</nav><div className="side-file"><b>{dataset.filename}</b><small>{dataset.rows.toLocaleString()} rows · {dataset.columns_count} columns</small></div><label className="side-upload">＋ Upload another dataset<input type="file" accept=".csv,.xlsx,.xls" onChange={e=>{upload(e.target.files?.[0]);e.currentTarget.value=''}}/></label></aside><main className="main"><header className="topbar"><div>{title}</div><div className="top-actions"><span className="dataset-chip">● {dataset.filename}</span><button onClick={()=>api.downloadReport(dataset.dataset_id)}>⇩ Export report</button><button onClick={()=>store.setTheme(store.theme==='dark'?'light':'dark')}>{store.theme==='dark'?'☼ Light mode':'☾ Dark mode'}</button></div></header><div className={`content${section==='intelligence'?' intelligence-content':''}`}><div className="page-heading"><div><span className="eyebrow">DATA WORKSPACE</span><h1>{title}</h1><p>Explore your dataset with backend-verified calculations.</p></div><button onClick={store.refresh}>↻ Refresh</button></div><div className="session-banner">Temporary Session — Your uploaded dataset is stored temporarily in memory and is not permanently saved. It may be lost if the backend restarts or the session expires.</div>{store.error&&<div className="error-banner">{store.error}<button onClick={()=>useClientStore.setState({error:''})}>Dismiss</button></div>}{body()}</div></main></div>
+  return <div className={`app-shell${section==='intelligence'?' intelligence-shell':''}`}><aside className="sidebar"><div className="brand"><b>n</b><span>northstar<small>DATA WORKSPACE</small></span></div><div className="workspace-chip">▦ &nbsp; Analytics workspace<br/><small>Personal workspace</small></div><nav>{NAV.map(([id,label,icon])=><button key={id} className={section===id?'active':''} onClick={()=>setSection(id)}><span>{icon}</span>{label}{id==='intelligence'&&<small>AI</small>}</button>)}</nav><div className="side-file"><b>{dataset.filename}</b><small>{dataset.rows.toLocaleString()} rows · {dataset.columns_count} columns</small></div><label className="side-upload">＋ Upload another dataset<input type="file" accept=".csv,.xlsx,.xls" disabled={store.busy||uploading} onChange={e=>{upload(e.target.files?.[0]);e.currentTarget.value=''}}/></label></aside><main className="main"><header className="topbar"><div>{title}</div><div className="top-actions"><span className="dataset-chip">● {dataset.filename}</span><button onClick={()=>api.downloadReport(dataset.dataset_id)}>⇩ Export report</button><button onClick={()=>store.setTheme(store.theme==='dark'?'light':'dark')}>{store.theme==='dark'?'☼ Light mode':'☾ Dark mode'}</button></div></header><div className={`content${section==='intelligence'?' intelligence-content':''}`}><div className="page-heading"><div><span className="eyebrow">DATA WORKSPACE</span><h1>{title}</h1><p>Explore your dataset with backend-verified calculations.</p></div><button onClick={store.refresh}>↻ Refresh</button></div><div className="session-banner">Temporary Session — Your uploaded dataset is stored temporarily in memory and is not permanently saved. It may be lost if the backend restarts or the session expires.</div>{pendingFile&&<div className="server-status-banner" role="status"><span>{serverStatus==='failed'?`Server is still waking. ${pendingFile.name} is queued.`:`Waking the server; ${pendingFile.name} will upload automatically when ready.`}</span>{serverStatus==='failed'&&<button onClick={retryServer}>Retry connection</button>}</div>}{uploading&&<div className="server-status-banner" role="status">Uploading and analyzing your dataset…</div>}{store.error&&<div className="error-banner">{store.error}<button onClick={()=>useClientStore.setState({error:''})}>Dismiss</button></div>}{body()}</div></main></div>
 }
 
 export default App
