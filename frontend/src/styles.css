@@ -271,13 +271,14 @@ summary { cursor: pointer; font-weight: 700; }
   .panel { padding: 18px; }
   .chart-controls { grid-template-columns: minmax(0, 1fr); }
   .stat-line { grid-template-columns: minmax(0, 1fr); }
-  .intelligence-content { padding: 12px; }
-  .intelligence-content .page-heading { align-items: center; margin-bottom: 9px; }
-  .intelligence-content .page-heading h1 { margin: 2px 0 0; font-size: 25px; }
-  .intelligence-content .page-heading .eyebrow,
-  .intelligence-content .page-heading p { display: none; }
-  .intelligence-content .intel-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, .82fr) minmax(0, 1.18fr); gap: 10px; }
-  .intelligence-content .intel-grid > .panel { padding: 12px; }
+  .intelligence-shell { height: auto; min-height: 100vh; min-height: 100dvh; overflow: visible; }
+  .intelligence-shell > .main { height: auto; min-height: 0; flex: 1 0 auto; }
+  .intelligence-content { flex: 0 0 auto; overflow: visible; padding: 12px 12px max(28px, env(safe-area-inset-bottom)); }
+  .intelligence-content .page-heading { display: none; }
+  .intelligence-content .intel-grid { display: flex; flex: 0 0 auto; flex-direction: column; gap: 12px; }
+  .intelligence-content .intel-grid > .panel { height: auto; flex: 0 0 auto; padding: 12px; }
+  .intelligence-content .intel-grid > .ask-panel { order: -1; height: clamp(420px, calc(100dvh - 245px), 700px); }
+  .intelligence-content .intel-grid > .insight-panel { height: clamp(420px, calc(100dvh - 245px), 700px); }
   .intelligence-content .insight-panel > p,
   .intelligence-content .ask-panel > p,
   .intelligence-content .model-note { display: none; }
@@ -311,8 +312,8 @@ summary { cursor: pointer; font-weight: 700; }
   .panel { padding: 15px; border-radius: 12px; }
   .ask-panel form { align-items: stretch; }
   .ask-panel form button { padding-right: 11px; padding-left: 11px; }
-  .intelligence-content { padding: 9px; }
-  .intelligence-content .intel-grid { grid-template-rows: minmax(0, .78fr) minmax(0, 1.22fr); gap: 8px; }
+  .intelligence-content { padding-right: 9px; padding-left: 9px; }
+  .intelligence-content .intel-grid { gap: 9px; }
   .intelligence-content .intel-grid > .panel { padding: 10px; }
 }
 
