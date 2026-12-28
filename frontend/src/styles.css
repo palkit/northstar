@@ -184,6 +184,13 @@ summary { cursor: pointer; font-weight: 700; }
 .insight-copy ul { display: grid; gap: 7px; margin: 0; padding-left: 20px; color: var(--muted); line-height: 1.7; }
 .insight-copy li { padding-left: 3px; overflow-wrap: anywhere; }
 .insight-copy strong { color: var(--text); font-weight: 700; }
+.insight-copy code { padding: 2px 5px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel2); font-size: .9em; }
+.markdown-table-wrap { max-width: 100%; margin: 12px 0 4px; overflow: auto; border: 1px solid var(--line); border-radius: 9px; }
+.markdown-table { width: 100%; min-width: 0; border-collapse: collapse; text-align: left; }
+.markdown-table th, .markdown-table td { padding: 8px 10px; white-space: normal; overflow-wrap: anywhere; }
+.markdown-table th { position: static; background: var(--panel); }
+.markdown-table td { border-bottom: 1px solid var(--line); }
+.markdown-table tbody tr:last-child td { border-bottom: 0; }
 .model-note { display: block; margin: 0 0 15px; color: var(--muted); }
 .prose { margin: 20px 0; color: var(--muted); line-height: 1.8; white-space: pre-wrap; }
 .loading-state { display: flex; align-items: center; gap: 10px; min-height: 140px; color: var(--muted); }
@@ -191,12 +198,18 @@ summary { cursor: pointer; font-weight: 700; }
 .ask-panel .suggestions { display: grid; gap: 9px; margin: 4px 0 16px; }
 .suggestions button { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; text-align: left; line-height: 1.45; }
 .suggestions button span { flex: 0 0 auto; color: var(--blue2); }
-.messages { flex: 1 1 auto; min-height: 0; max-height: none; overflow: auto; overscroll-behavior: contain; scrollbar-color: var(--line) transparent; }
+.messages { flex: 1 1 auto; min-height: 0; max-height: none; display: flex; flex-direction: column; overflow: auto; overscroll-behavior: contain; scrollbar-color: var(--line) transparent; }
+.conversation-empty { flex: 1 1 auto; display: grid; align-content: center; justify-items: center; gap: 8px; padding: 22px; color: var(--muted); text-align: center; }
+.conversation-empty > span { color: var(--blue2); font-size: 24px; }
+.conversation-empty p { max-width: 34ch; margin: 0; line-height: 1.55; }
 .message { margin: 10px 0; padding: 13px; border-radius: 10px; background: var(--panel2); }
 .message.user { margin-left: 26px; border: 1px solid var(--line); }
 .message.assistant { margin-right: 26px; }
 .message b { font-size: 13px; }
-.message p { margin: 6px 0 0; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.message .insight-copy { color: var(--text); line-height: 1.65; overflow-wrap: anywhere; }
+.message .insight-copy p { margin: 6px 0 0; color: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.message .insight-copy ul { color: inherit; }
+.message .insight-copy h3 { margin: 12px 0 3px; }
 .message pre, .ask-panel pre { max-width: 100%; max-height: 230px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ask-panel form { display: flex; gap: 9px; margin-top: 12px; }
 .ask-panel form button { flex: 0 0 auto; }
@@ -275,7 +288,7 @@ summary { cursor: pointer; font-weight: 700; }
   .intelligence-shell > .main { height: auto; min-height: 0; flex: 1 0 auto; }
   .intelligence-content { flex: 0 0 auto; overflow: visible; padding: 12px 12px max(28px, env(safe-area-inset-bottom)); }
   .intelligence-content .page-heading { display: none; }
-  .intelligence-content .intel-grid { display: flex; flex: 0 0 auto; flex-direction: column; gap: 12px; }
+  .intelligence-content .intel-grid { display: flex; flex: 0 0 auto; flex-direction: column; align-items: stretch; gap: 12px; }
   .intelligence-content .intel-grid > .panel { height: auto; flex: 0 0 auto; padding: 12px; }
   .intelligence-content .intel-grid > .ask-panel { order: -1; height: clamp(420px, calc(100dvh - 245px), 700px); }
   .intelligence-content .intel-grid > .insight-panel { height: clamp(420px, calc(100dvh - 245px), 700px); }

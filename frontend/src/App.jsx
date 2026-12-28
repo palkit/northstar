@@ -153,17 +153,39 @@ function EDA({ dataset }) {
 }
 
 function InsightBody({ text }) {
-  const inline = value => value.split(/(\*\*[^*]+\*\*)/g).map((part, index) => part.startsWith('**') && part.endsWith('**')
+  const inline = value => value.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, index) => part.startsWith('**') && part.endsWith('**')
     ? <strong key={index}>{part.slice(2, -2)}</strong>
-    : <span key={index}>{part}</span>)
-  const lines = String(text || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+    : part.startsWith('`') && part.endsWith('`')
+      ? <code key={index}>{part.slice(1, -1)}</code>
+      : <span key={index}>{part}</span>)
+  const lines = String(text || '').replace(/^\s*```[^\n]*$/gm, '').split(/\r?\n/).map(line => line.trim()).filter(Boolean)
   const blocks = []
   let bullets = []
   const flushBullets = () => { if (bullets.length) blocks.push(<ul key={`list-${blocks.length}`}>{bullets.map((line, index) => <li key={index}>{inline(line.replace(/^[-*]\s+/, ''))}</li>)}</ul>); bullets = [] }
-  lines.forEach(line => {
-    if (/^[-*]\s+/.test(line)) bullets.push(line)
-    else { flushBullets(); blocks.push(<p key={`line-${blocks.length}`}>{inline(line.replace(/^#{1,4}\s+/, ''))}</p>) }
-  })
+  const isTableRow = line => /^\|.*\|$/.test(line)
+  const cells = line => line.replace(/^\|/, '').replace(/\|$/, '').split('|').map(cell => cell.trim())
+  const isTableSeparator = line => isTableRow(line) && cells(line).every(cell => /^:?-{3,}:?$/.test(cell))
+  for (let index = 0; index < lines.length;) {
+    const line = lines[index]
+    if (isTableRow(line) && isTableSeparator(lines[index + 1] || '')) {
+      flushBullets()
+      const header = cells(line)
+      index += 2
+      const rows = []
+      while (index < lines.length && isTableRow(lines[index]) && !isTableSeparator(lines[index])) rows.push(cells(lines[index++]))
+      blocks.push(<div className="markdown-table-wrap" key={`table-${blocks.length}`}><table className="markdown-table"><thead><tr>{header.map((cell, cellIndex) => <th key={cellIndex}>{inline(cell)}</th>)}</tr></thead><tbody>{rows.map((row, rowIndex) => <tr key={rowIndex}>{header.map((_, cellIndex) => <td key={cellIndex}>{inline(row[cellIndex] || '')}</td>)}</tr>)}</tbody></table></div>)
+    } else if (/^[-*]\s+/.test(line)) {
+      bullets.push(line)
+      index += 1
+    } else {
+      flushBullets()
+      const heading = line.match(/^(#{1,4})\s+(.*)$/)
+      blocks.push(heading
+        ? <h3 key={`heading-${blocks.length}`}>{inline(heading[2])}</h3>
+        : <p key={`line-${blocks.length}`}>{inline(line)}</p>)
+      index += 1
+    }
+  }
   flushBullets()
   return <div className="insight-copy">{blocks}</div>
 }
@@ -207,7 +229,7 @@ function Intelligence({ dataset, store }) {
       <h2>Explore a question</h2>
       <p>Ask follow-ups and inspect the calculations behind each answer.</p>
       {!store.messages.length&&<div className="suggestions">{['What are the key findings?','Which groups have the highest total?','Which numerical columns are most correlated?'].map(text=><button key={text} onClick={()=>setQuestion(text)}>{text}<span aria-hidden="true">↗</span></button>)}</div>}
-      <div className="messages" aria-live="polite">{store.messages.map((message,i)=><article key={i} className={`message ${message.role}`}><b>{message.role==='user'?'You':'Northstar AI'}</b><p>{message.text}</p>{message.toolResults?.length>0&&<details><summary>Verified calculations</summary><pre>{JSON.stringify(message.toolResults,null,2)}</pre></details>}</article>)}</div>
+      <div className="messages" aria-live="polite">{store.messages.length ? store.messages.map((message,i)=><article key={i} className={`message ${message.role}`}><b>{message.role==='user'?'You':'Northstar AI'}</b><InsightBody text={message.text}/>{message.toolResults?.length>0&&<details><summary>Verified calculations</summary><pre>{JSON.stringify(message.toolResults,null,2)}</pre></details>}</article>) : <div className="conversation-empty"><span aria-hidden="true">✧</span><p>Pick a starter or ask your own question to explore this dataset.</p></div>}</div>
       <form onSubmit={event=>{event.preventDefault();if(question.trim()&&!store.busy){store.ask(question.trim());setQuestion('')}}}><input value={question} onChange={event=>setQuestion(event.target.value)} placeholder="Ask a question about your data" aria-label="Ask a question about your data"/><button className="primary" disabled={store.busy||!question.trim()}>{store.busy?'Asking…':'Ask'} <span aria-hidden="true">↑</span></button></form>
     </section>
   </div>
