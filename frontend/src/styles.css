@@ -226,7 +226,10 @@ summary { cursor: pointer; font-weight: 700; }
 .upload-box strong { font: 700 19px Manrope, sans-serif; }
 .upload-symbol { color: var(--blue2) !important; font-size: 34px; }
 .upload-box b { padding: 11px 22px; border-radius: 8px; background: var(--blue); color: #fff; }
-.upload-retry { margin-top: 14px; }
+.upload-status { width: min(620px, 100%); min-height: 38px; display: flex; align-items: center; justify-content: center; gap: 9px; color: var(--muted); font-size: 13px; line-height: 1.4; text-align: center; }
+.upload-status .loading-dot { flex: 0 0 auto; width: 7px; height: 7px; }
+.upload-status.failed { flex-wrap: wrap; color: var(--warning); }
+.upload-status button { padding: 7px 10px; font-size: 12px; }
 .upload-foot { margin-top: 24px; color: var(--muted); font-size: 12px; text-align: center; }
 .server-status-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 16px; padding: 11px 14px; border: 1px solid color-mix(in srgb, var(--blue) 35%, var(--line)); border-radius: 10px; background: color-mix(in srgb, var(--blue) 10%, var(--panel)); color: var(--muted); font-size: 13px; line-height: 1.5; }
 .server-status-banner > span { min-width: 0; overflow-wrap: anywhere; }
