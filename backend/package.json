@@ -16,6 +16,6 @@
     "express-rate-limit": "^7.5.0",
     "groq-sdk": "^0.20.0",
     "multer": "^2.0.2",
-    "pdfkit": "^0.16.0"
+    "pdfkit": "^0.21.0"
   }
 }
