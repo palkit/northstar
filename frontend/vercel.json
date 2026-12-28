@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://YOUR-NORTHSTAR-NODE.onrender.com/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://northstar-1-rhut.onrender.com/api/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
